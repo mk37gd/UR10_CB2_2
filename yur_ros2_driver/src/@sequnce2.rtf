@@ -1,0 +1,442 @@
+{\rtf1\ansi\ansicpg1252\deff0\nouicompat\deflang1033{\fonttbl{\f0\fnil\fcharset129 Malgun Gothic;}{\f1\fnil\fcharset0 Malgun Gothic;}{\f2\fnil Malgun Gothic;}{\f3\fnil\fcharset1 Cambria Math;}}
+{\*\generator Riched20 10.0.19041}{\*\mmathPr\mmathFont3\mwrapIndent1440 }\viewkind4\uc1 
+\pard\sa200\sl276\slmult1\f0\fs20\lang18\'bc\'bc\f1\lang1033  \f0\'c6\'c4\'c0\'cf\'c0\'cc\f1  \ldblquote\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\'b7\'ce\rdblquote\f1  \f0\'be\'ee\'b6\'bb\'b0\'d4\f1  \f0\'b5\'bf\'c0\'db\'c7\'cf\'b4\'c2\'c1\'f6\f1 , **\f0\'c0\'fc\'bf\'f8\'c0\'bb\f1  \f0\'c4\'d1\'bc\'ad\f1  \f0\'b8\'ed\'b7\'c9\f1  \f0\'c7\'cf\'b3\'aa\f1  \f0\'ba\'b8\'b3\'be\f1  \f0\'b6\'a7\'b1\'ee\'c1\'f6\f1 ** \f0\'c8\'e5\'b8\'a7\'c0\'b8\'b7\'ce\f1  \f0\'c1\'a4\'b8\'ae\'c7\'d8\'ba\'bc\'b0\'d4\'bf\'e4\f1 .\par
+\par
+\f0\'c6\'c4\'c0\'cf\f1  3\f0\'b0\'b3\f1 :\par
+\par
+* `singleArm_bringup.cpp` \f2\endash\f1  \f0\'bf\'a3\'c6\'ae\'b8\'ae\f1  \f0\'c6\'f7\'c0\'ce\'c6\'ae\f1  (main) \par
+* `yur_ros_wrapper.cpp` \f2\endash\f1  ROS \f0\'b3\'eb\'b5\'e5\f1  \f0\'b7\'a1\'c6\'db\f1  (`YRos2Wrapper`) \par
+* `ur_driver.cpp` \f2\endash\f1  \f0\'bd\'c7\'c1\'a6\f1  UR \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\'bf\'cd\f1  \f0\'bc\'d2\'c4\'cf\f1 /URScript \f0\'c5\'eb\'bd\'c5\f1  (`UrDriver`) \par
+\par
+---\par
+\par
+## 1\f0\'b4\'dc\'b0\'e8\f1 : `ros2 run` \f0\'c7\'df\'c0\'bb\f1  \f0\'b6\'a7\f1  (\f0\'c7\'c1\'b7\'ce\'bc\'bc\'bd\'ba\f1  \f0\'bd\'c3\'c0\'db\f1 )\par
+\par
+### (1) `singleArm_bringup.cpp` \f0\'c0\'c7\f1  `main()` \f0\'bd\'c7\'c7\'e0\f1  \par
+\par
+```cpp\par
+int main(int argc, char** argv)\par
+\{\par
+    rclcpp::init(argc, argv);\par
+\par
+    std::string ur_ip = "192.168.1.120";\par
+    std::string robot_name = "UR10_right";\par
+    int reverse_port = 50002;\par
+\par
+    auto node = std::make_shared<YRos2Wrapper>(ur_ip, reverse_port, robot_name);\par
+\par
+    rclcpp::executors::MultiThreadedExecutor executor;\par
+    executor.add_node(node);\par
+    executor.spin();\par
+\par
+    rclcpp::shutdown();\par
+    return 0;\par
+\}\par
+```\par
+\par
+\f0\'bd\'c3\'b0\'a3\f1  \f0\'c8\'e5\'b8\'a7\f1 :\par
+\par
+1. `rclcpp::init()` \f2\endash\f1  ROS2 \f0\'c3\'ca\'b1\'e2\'c8\'ad\f1\par
+2. `ur_ip`, `robot_name`, `reverse_port` \f0\'bc\'b3\'c1\'a4\f1\par
+3. `std::make_shared<YRos2Wrapper>(...)` \f3\u8594?\f1  **\f0\'bf\'a9\'b1\'e2\'ba\'ce\'c5\'cd\f1  `yur_ros_wrapper.cpp`\f0\'b7\'ce\f1  \f0\'c1\'f8\'c0\'d4\f1 **\par
+\par
+---\par
+\par
+## 2\f0\'b4\'dc\'b0\'e8\f1 : `YRos2Wrapper` \f0\'bb\'fd\'bc\'ba\f1  (ROS \f0\'b3\'eb\'b5\'e5\f1  + \f0\'b5\'e5\'b6\'f3\'c0\'cc\'b9\'f6\f1  \f0\'c3\'ca\'b1\'e2\'c8\'ad\f1 )\par
+\par
+### (2) `YRos2Wrapper` \f0\'bb\'fd\'bc\'ba\'c0\'da\f1  \f0\'bd\'c3\'c0\'db\f1  \par
+\par
+```cpp\par
+YRos2Wrapper::YRos2Wrapper(std::string host, int reverse_port, std::string robot_name)\par
+  : Node(robot_name),\par
+    robot_(rt_msg_cond_, msg_cond_, host, reverse_port, 0.03, 300),\par
+    ...\par
+\{\par
+    if (robot_.start()) \{\par
+        // ROS \f0\'c5\'e4\'c7\'c8\f1 /\f0\'bd\'ba\'b7\'b9\'b5\'e5\f1  \f0\'bc\'b3\'c1\'a4\f1\par
+    \}\par
+\}\par
+```\par
+\par
+\f0\'bf\'a9\'b1\'e2\'bc\'ad\f1  \f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\f1 :\par
+\par
+1. `Node(robot_name)`\par
+   \f3\u8594?\f1  ROS2 \f0\'b3\'eb\'b5\'e5\f1  \f0\'c0\'cc\'b8\'a7\'c0\'bb\f1  `UR10_right` \f0\'b7\'ce\f1  \f0\'b0\'ae\'b4\'c2\f1  rclcpp::Node \f0\'bb\'fd\'bc\'ba\f1\par
+\par
+2. `robot_(...)`\par
+   \f3\u8594?\f1  `UrDriver` \f0\'bb\'fd\'bc\'ba\'c0\'da\f1  \f0\'c8\'a3\'c3\'e2\f1  (\f0\'bf\'a9\'b1\'e2\'bc\'ad\f1  **\f0\'b9\'d9\'b7\'ce\f1  `ur_driver.cpp`\f0\'b7\'ce\f1  \f0\'b3\'d1\'be\'ee\'b0\'a8\f1 **) \par
+\par
+---\par
+\par
+## 3\f0\'b4\'dc\'b0\'e8\f1 : `UrDriver` \f0\'bb\'fd\'bc\'ba\'c0\'da\f1  \f2\endash\f1  \f0\'c5\'eb\'bd\'c5\f1  \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f0\'b9\'d7\f1  reverse \f0\'bc\'d2\'c4\'cf\f1  \f0\'c1\'d8\'ba\'f1\f1\par
+\par
+### (3) `UrDriver::UrDriver(...)` \f0\'bc\'f6\'c7\'e0\f1  \par
+\par
+```cpp\par
+UrDriver::UrDriver(std::condition_variable& rt_msg_cond,\par
+    std::condition_variable& msg_cond, std::string host,\par
+    unsigned int reverse_port, double servoj_time,\par
+    unsigned int safety_count_max, ...)\par
+  : REVERSE_PORT_(reverse_port), ...\par
+\{\par
+    firmware_version_ = 0;\par
+    reverse_connected_ = false;\par
+    executing_traj_ = false;\par
+\par
+    rt_interface_ = new UrRealtimeCommunication(rt_msg_cond, host, safety_count_max);\par
+    sec_interface_ = new UrCommunication(msg_cond, host);\par
+\par
+    // reverse \f0\'bc\'ad\'b9\'f6\f1  \f0\'bc\'d2\'c4\'cf\f1  \f0\'bb\'fd\'bc\'ba\f1  \f0\'b9\'d7\f1  bind/listen\par
+    incoming_sockfd_ = socket(...);\par
+    bind(incoming_sockfd_, REVERSE_PORT_);\par
+    listen(incoming_sockfd_, 5);\par
+\}\par
+```\par
+\par
+\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\f1 :\par
+\par
+1. \f0\'b3\'bb\'ba\'ce\f1  \f0\'bb\'f3\'c5\'c2\f1  \f0\'c3\'ca\'b1\'e2\'c8\'ad\f1\par
+\par
+   * `firmware_version_ = 0`\par
+   * `reverse_connected_ = false`\par
+   * `executing_traj_ = false`\par
+\par
+2. **\f0\'b5\'ce\f1  \f0\'c5\'eb\'bd\'c5\f1  \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f0\'b0\'b4\'c3\'bc\f1  \f0\'bb\'fd\'bc\'ba\f1 **\par
+\par
+   * `rt_interface_` : \f0\'bd\'c7\'bd\'c3\'b0\'a3\f1  joint \f0\'bb\'f3\'c5\'c2\f1 /\f0\'bc\'d3\'b5\'b5\f1 /\f0\'c0\'fc\'b7\'f9\'b8\'a6\f1  \f0\'b9\'de\'b4\'c2\f1  RT \f0\'c3\'a4\'b3\'ce\f1\par
+   * `sec_interface_`: firmware \f0\'b9\'f6\'c0\'fc\f1 , protective stop \f0\'b5\'ee\f1  secondary \f0\'c3\'a4\'b3\'ce\f1\par
+\par
+3. **reverse \f0\'c5\'eb\'bd\'c5\'c0\'bb\f1  \f0\'c0\'a7\'c7\'d1\f1  \f0\'bc\'ad\'b9\'f6\f1  \f0\'bc\'d2\'c4\'cf\f1  \f0\'bf\'ad\'b1\'e2\f1 **\par
+\par
+   * `incoming_sockfd_ = socket(...)`\par
+   * `bind(..., REVERSE_PORT_)` (\f0\'bf\'b9\f1 : 50002)\par
+   * `listen(incoming_sockfd_, 5)`\par
+     \f3\u8594?\f1  \f0\'b3\'aa\'c1\'df\'bf\'a1\f1  \f0\'b7\'ce\'ba\'bf\'c0\'cc\f1  `socket_open("pc_ip", 50002)`\f0\'b7\'ce\f1  \f0\'c1\'a2\'bc\'d3\'c7\'d8\f1  \f0\'bf\'c0\'b8\'e9\f1  `accept()`\f0\'c7\'d2\f1  \f0\'c1\'d8\'ba\'f1\f1\par
+\par
+\f0\'c0\'cc\'b1\'ee\'c1\'f6\'b0\'a1\f1  \ldblquote\f0\'b0\'b4\'c3\'bc\f1  \f0\'bb\'fd\'bc\'ba\rdblquote\'c0\'cc\'b0\'ed\f1 , \f0\'be\'c6\'c1\'f7\f1  **\f0\'b7\'ce\'ba\'bf\'b0\'fa\f1  \f0\'bd\'c7\'c1\'a6\f1  \f0\'bf\'ac\'b0\'e1\'c0\'ba\f1  \f0\'be\'c8\f1  \f0\'b5\'ca\f1 **.\par
+\par
+---\par
+\par
+## 4\f0\'b4\'dc\'b0\'e8\f1 : \f0\'b4\'d9\'bd\'c3\f1  `YRos2Wrapper` \f0\'bb\'fd\'bc\'ba\'c0\'da\f1  \f2\endash\f1  `robot_.start()` \f0\'c8\'a3\'c3\'e2\f1\par
+\par
+### (4) `robot_.start()` \f0\'c8\'a3\'c3\'e2\f1\par
+\par
+```cpp\par
+if (robot_.start()) \{\par
+    // \f0\'bf\'a9\'b1\'e2\'ba\'ce\'c5\'cd\f1  ROS \f0\'c5\'e4\'c7\'c8\f1  \f0\'bc\'bc\'c6\'c3\f1\par
+\}\par
+```\par
+\par
+### (5) `UrDriver::start()` \f0\'b3\'bb\'ba\'ce\f1  \f0\'b5\'bf\'c0\'db\f1  \par
+\par
+```cpp\par
+bool UrDriver::start() \{\par
+    if (!sec_interface_->start()) return false;\par
+\par
+    firmware_version_ = sec_interface_->robot_state_->getVersion();\par
+    rt_interface_->robot_state_->setVersion(firmware_version_);\par
+\par
+    if (!rt_interface_->start()) return false;\par
+\par
+    ip_addr_ = rt_interface_->getLocalIp();\par
+    // RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f0\'bf\'ac\'b0\'e1\f1  \f0\'c8\'ae\'c0\'ce\f1  (\f0\'c3\'d6\'b4\'eb\f1  2\f0\'c3\'ca\f1  \f0\'b4\'eb\'b1\'e2\f1 )\par
+    while (!rt_interface_->isConnected() && wait_ms < 2000) \{ ... \}\par
+\par
+    if (!rt_interface_->isConnected()) return false;\par
+\par
+    return UrDriver::uploadProg();\par
+\}\par
+```\par
+\par
+\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\f1 :\par
+\par
+1. **secondary \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f0\'bd\'c3\'c0\'db\f1 **\par
+2. secondary \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'b7\'ce\'ba\'ce\'c5\'cd\f1  **firmware \f0\'b9\'f6\'c0\'fc\f1 **\f0\'c0\'bb\f1  \f0\'c0\'d0\'be\'ee\'bf\'cd\f1  RT \f0\'c2\'ca\'bf\'a1\f1  \f0\'c0\'fc\'b4\'de\f1\par
+3. **RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f0\'bd\'c3\'c0\'db\f1 **\par
+4. `ip_addr_ = rt_interface_->getLocalIp();`\par
+   \f3\u8594?\f1  PC IP \f0\'c1\'d6\'bc\'d2\f1  \f0\'be\'f2\'be\'ee\'bc\'ad\f1  \f0\'c0\'cc\'c8\'c4\f1  URScript\f0\'bf\'a1\f1  \f0\'bb\'e7\'bf\'eb\f1\par
+5. RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'b0\'a1\f1  UR \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\'bf\'cd\f1  \f0\'bd\'c7\'c1\'a6\'b7\'ce\f1  \f0\'bf\'ac\'b0\'e1\'b5\'c9\f1  \f0\'b6\'a7\'b1\'ee\'c1\'f6\f1  \f0\'c3\'d6\'b4\'eb\f1  2\f0\'c3\'ca\f1  \f0\'b4\'eb\'b1\'e2\f1\par
+6. \f0\'bf\'ac\'b0\'e1\f1  \f0\'bc\'ba\'b0\'f8\f1  \f0\'bd\'c3\f1  `uploadProg()` \f0\'c8\'a3\'c3\'e2\f1\par
+\par
+---\par
+\par
+## 5\f0\'b4\'dc\'b0\'e8\f1 : `uploadProg()` \f2\endash\f1  driverProg URScript \f0\'bb\'fd\'bc\'ba\f1  + UR\f0\'b7\'ce\f1  \f0\'c0\'fc\'bc\'db\f1  + reverse \f0\'c1\'a2\'bc\'d3\f1  \f0\'bc\'f6\'b6\'f4\f1\par
+\par
+### (6) `UrDriver::uploadProg()` \f2\endash\f1  \f0\'bd\'ba\'c5\'a9\'b8\'b3\'c6\'ae\f1  \f0\'bb\'fd\'bc\'ba\f1  \f0\'b9\'d7\f1  \f0\'c0\'fc\'bc\'db\f1  \par
+\par
+```cpp\par
+bool UrDriver::uploadProg() \{\par
+    std::string cmd_str;\par
+    cmd_str = "def driverProg():\\n";\par
+    ...\par
+    // servoThread() \f0\'c1\'a4\'c0\'c7\f1 , \f0\'bb\'f3\'c5\'c2\f1  \f0\'ba\'af\'bc\'f6\f1  \f0\'c1\'a4\'c0\'c7\f1  \f0\'b5\'ee\f1\par
+    ...\par
+    sprintf(buf, "\\tsocket_open(\\"%s\\", %i)\\n", ip_addr_.c_str(), REVERSE_PORT_);\par
+    cmd_str += buf;\par
+    ...\par
+    cmd_str += "\\twhile keepalive > 0:\\n";\par
+    cmd_str += "\\t\\tparams_mult = socket_read_binary_integer(6+1)\\n";\par
+    ...\par
+    cmd_str += "\\t\\t\\tq_target = [...]\\n";\par
+    cmd_str += "\\t\\t\\tkeepalive = params_mult[7]\\n";\par
+    cmd_str += "\\t\\t\\tservoj(q_target, t=0.008)\\n";\par
+    ...\par
+    cmd_str += "end\\n";\par
+\par
+    rt_interface_->addCommandToQueue(cmd_str);\par
+    return UrDriver::openServo();\par
+\}\par
+```\par
+\par
+\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\f1 :\par
+\par
+1. `driverProg()` \f0\'b6\'f3\'b4\'c2\f1  URScript \f0\'c7\'c1\'b7\'ce\'b1\'d7\'b7\'a5\'c0\'bb\f1  \f0\'b9\'ae\'c0\'da\'bf\'ad\'b7\'ce\f1  \f0\'b1\'b8\'bc\'ba\f1\par
+\par
+   * `servoThread()` : \f0\'b0\'f8\'c0\'af\f1  `cmd_servo_q`\f0\'b8\'a6\f1  \f0\'ba\'b8\'b0\'ed\f1  `servoj(q, ...)` \f0\'bc\'f6\'c7\'e0\f1\par
+   * `socket_open("PC_IP", REVERSE_PORT)` : **\f0\'b7\'ce\'ba\'bf\'c0\'cc\f1  PC\f0\'b7\'ce\f1  reverse \f0\'c1\'a2\'bc\'d3\'c0\'bb\f1  \f0\'bd\'c3\'b5\'b5\f1 **\par
+   * `while keepalive > 0:` \f0\'b7\'e7\'c7\'c1\f1  \f0\'be\'c8\'bf\'a1\'bc\'ad\f1\par
+\par
+     * `socket_read_binary_integer(6+1)` \f0\'b7\'ce\f1  \f0\'c1\'a4\'bc\'f6\f1  7\f0\'b0\'b3\f1 (6\f0\'b0\'b3\f1  \f0\'c1\'b6\'c0\'ce\'c6\'ae\f1  + keepalive)\f0\'b8\'a6\f1  \f0\'c0\'d0\'b0\'ed\f1\par
+     * `q_target` \f0\'b0\'e8\'bb\'ea\f1  \f0\'c8\'c4\f1  `servoj(q_target, t=0.008)` \f0\'bd\'c7\'c7\'e0\f1\par
+\par
+2. `rt_interface_->addCommandToQueue(cmd_str);`\par
+\par
+   * RT \f0\'c3\'a4\'b3\'ce\'c0\'bb\f1  \f0\'c5\'eb\'c7\'d8\f1  \f0\'c0\'cc\f1  URScript\f0\'b8\'a6\f1  UR \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\'bf\'a1\f1  \f0\'c0\'fc\'bc\'db\f1  \f3\u8594?\f1  \f0\'b7\'ce\'ba\'bf\f1  \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\'bf\'a1\'bc\'ad\f1  `driverProg` \f0\'bd\'c7\'c7\'e0\f1  \f0\'bd\'c3\'c0\'db\f1\par
+\par
+3. `return UrDriver::openServo();`\par
+\par
+   * \f0\'c0\'cc\'c1\'a6\f1  \f0\'b7\'ce\'ba\'bf\f1  \f0\'c2\'ca\f1  `driverProg`\f0\'b0\'a1\f1  `socket_open`\f0\'c0\'bb\f1  \f0\'c8\'a3\'c3\'e2\'c7\'d8\f1  PC\f0\'bf\'a1\f1  \f0\'c1\'a2\'bc\'d3\'c7\'d8\f1  \f0\'bf\'c3\f1  \f0\'b0\'cd\'c0\'cc\'b9\'c7\'b7\'ce\f1 ,\par
+   * PC \f0\'c2\'ca\'bf\'a1\'bc\'ad\f1  \f0\'c0\'cc\'b8\'a6\f1  `accept()` \f0\'c7\'cf\'b1\'e2\f1  \f0\'c0\'a7\'c7\'d8\f1  `openServo()` \f0\'c8\'a3\'c3\'e2\f1\par
+\par
+### (7) `UrDriver::openServo()` \f2\endash\f1  reverse \f0\'bc\'d2\'c4\'cf\f1  \f0\'bf\'ac\'b0\'e1\f1  \f0\'bc\'f6\'b6\'f4\f1  \par
+\par
+```cpp\par
+bool UrDriver::openServo() \{\par
+    new_sockfd_ = accept(incoming_sockfd_, ...);\par
+    if (new_sockfd_ < 0) return false;\par
+    reverse_connected_ = true;\par
+    return true;\par
+\}\par
+```\par
+\par
+\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\f1 :\par
+\par
+1. `incoming_sockfd_` \f0\'bf\'a1\f1  \f0\'b4\'eb\'c7\'d8\f1  `accept()` \f0\'c8\'a3\'c3\'e2\f1  \f3\u8594?\f1\par
+   \f0\'b7\'ce\'ba\'bf\f1  `driverProg` \f0\'b3\'bb\'ba\'ce\'c0\'c7\f1  `socket_open("pc_ip", REVERSE_PORT)` \f0\'bd\'c3\'b5\'b5\'bf\'cd\f1  \f0\'b8\'c5\'c4\'aa\f1\par
+2. \f0\'bf\'ac\'b0\'e1\'c0\'cc\f1  \f0\'bc\'ba\'b0\'f8\'c7\'cf\'b8\'e9\f1 :\par
+\par
+   * `new_sockfd_`\f0\'bf\'a1\f1  \f0\'bb\'f5\f1  \f0\'bc\'d2\'c4\'cf\f1  \f0\'b5\'f0\'bd\'ba\'c5\'a9\'b8\'b3\'c5\'cd\f1  \f0\'c0\'fa\'c0\'e5\f1\par
+   * `reverse_connected_ = true`\par
+     \f3\u8594?\f1  \f0\'c0\'cc\'c8\'c4\f1  \f0\'c1\'b6\'c0\'ce\'c6\'ae\f1  \f0\'b8\'ed\'b7\'c9\f1 (`servoj`)\f0\'c0\'ba\f1  \f0\'c0\'cc\f1  \f0\'bc\'d2\'c4\'cf\'c0\'b8\'b7\'ce\f1  binary \f0\'c6\'d0\'c5\'b6\'c0\'bb\f1  write\par
+\par
+\f0\'bf\'a9\'b1\'e2\'b1\'ee\'c1\'f6\f1  \f0\'b3\'a1\'b3\'aa\'b8\'e9\f1 :\par
+\par
+* RT/secondary \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'b4\'c2\f1  \f0\'b8\'f0\'b5\'ce\f1  \f0\'bf\'ac\'b0\'e1\f1  \f0\'bf\'cf\'b7\'e1\f1\par
+* \f0\'b7\'ce\'ba\'bf\f1  \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\f1  \f0\'be\'c8\'bf\'a1\'bc\'ad\f1  `driverProg`\f0\'b0\'a1\f1  \f0\'b5\'b9\'b0\'ed\f1  \f0\'c0\'d6\'b0\'ed\f1\par
+* reverse \f0\'bc\'d2\'c4\'cf\'b1\'ee\'c1\'f6\f1  \f0\'bf\'ac\'b0\'e1\'b5\'c8\f1  \f0\'bb\'f3\'c5\'c2\f1\par
+\par
+\f0\'c1\'ef\f1 , **\ldblquote\f0\'b7\'ce\'ba\'bf\f1  \f0\'c1\'d8\'ba\'f1\f1  \f0\'bf\'cf\'b7\'e1\rdblquote\f1 ** \f0\'bb\'f3\'c5\'c2\f1 .\par
+\par
+`UrDriver::start()` \f3\u8594?\f1  `true` \f0\'b8\'ae\'c5\'cf\f1 , \f0\'b4\'d9\'bd\'c3\f1  `YRos2Wrapper` \f0\'bb\'fd\'bc\'ba\'c0\'da\'b7\'ce\f1  \f0\'b5\'b9\'be\'c6\'b0\'a9\'b4\'cf\'b4\'d9\f1 .\par
+\par
+---\par
+\par
+## 6\f0\'b4\'dc\'b0\'e8\f1 : `YRos2Wrapper`\f0\'bf\'a1\'bc\'ad\f1  ROS \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'bf\'cd\f1  \f0\'bd\'ba\'b7\'b9\'b5\'e5\f1  \f0\'c1\'d8\'ba\'f1\f1\par
+\par
+### (8) YRos2Wrapper \f0\'bb\'fd\'bc\'ba\'c0\'da\f1  \f0\'b3\'aa\'b8\'d3\'c1\'f6\f1  \f0\'ba\'ce\'ba\'d0\f1  \par
+\par
+```cpp\par
+if (robot_.start()) \{\par
+\par
+    RCLCPP_INFO(..., "Robot started successfully");\par
+\par
+    // (a) Joint command subscriber\par
+    std::string joint_target_topic = robot_name_ + "/targetJ";\par
+    Yjointcmd_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>(\par
+        joint_target_topic, 1,\par
+        std::bind(&YRos2Wrapper::jointcmdCB, this, std::placeholders::_1));\par
+\par
+    // (b) Joint state publisher\par
+    std::string joint_state_topic = robot_name_ + "/joint_states";\par
+    joint_pub_ = this->create_publisher<sensor_msgs::msg::JointState>(\par
+        joint_state_topic, 1);\par
+\par
+    // (c) \f0\'bb\'f3\'c5\'c2\f1  publish \f0\'bd\'ba\'b7\'b9\'b5\'e5\f1  \f0\'b5\'ce\f1  \f0\'b0\'b3\f1\par
+    rt_publish_thread_ = new std::thread(\par
+        std::bind(&YRos2Wrapper::publishRTMsg, this));\par
+    mb_publish_thread_ = new std::thread(\par
+        std::bind(&YRos2Wrapper::publishMbMsg, this));\par
+\}\par
+```\par
+\par
+\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\f1 :\par
+\par
+1. **joint command subscriber \f0\'b5\'ee\'b7\'cf\f1 **\par
+\par
+   * \f0\'c5\'e4\'c7\'c8\f1 : `UR10_right/targetJ`\par
+   * \f0\'c5\'b8\'c0\'d4\f1 : `Float64MultiArray`\par
+   * \f0\'c4\'dd\'b9\'e9\f1 : `jointcmdCB`\par
+     \f3\u8594?\f1  \f0\'bb\'f3\'c0\'a7\f1  \f0\'b3\'eb\'b5\'e5\f1 (Y2RobMotion \f0\'b5\'ee\f1 )\f0\'b0\'a1\f1  \f0\'bf\'a9\'b1\'e2\'b7\'ce\f1  \f0\'c1\'b6\'c0\'ce\'c6\'ae\f1  \f0\'b8\'ed\'b7\'c9\'c0\'bb\f1  \f0\'ba\'b8\'b3\'bb\'b8\'e9\f1 , \f0\'c4\'dd\'b9\'e9\'bf\'a1\'bc\'ad\f1  `robot_.servoj(...)` \f0\'bd\'c7\'c7\'e0\f1\par
+\par
+2. **joint state publisher \f0\'bb\'fd\'bc\'ba\f1 **\par
+\par
+   * \f0\'c5\'e4\'c7\'c8\f1 : `UR10_right/joint_states`\par
+   * \f0\'c5\'b8\'c0\'d4\f1 : `sensor_msgs::msg::JointState`\par
+\par
+3. **\f0\'bd\'c7\'bd\'c3\'b0\'a3\f1  \f0\'bb\'f3\'c5\'c2\f1  publish \f0\'bd\'ba\'b7\'b9\'b5\'e5\f1  \f0\'bb\'fd\'bc\'ba\f1 **\par
+\par
+   * `publishRTMsg()` : RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'bf\'a1\'bc\'ad\f1  joint state \f0\'c0\'d0\'be\'ee\'bf\'cd\f1  `/joint_states` publish\par
+   * `publishMbMsg()` : secondary \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1 (EM-stop, protective stop \f0\'b5\'ee\f1 ) \f0\'bb\'f3\'c5\'c2\f1  \f0\'b8\'f0\'b4\'cf\'c5\'cd\f1\par
+\par
+\f0\'bf\'a9\'b1\'e2\'b1\'ee\'c1\'f6\f1  \f0\'bf\'cf\'b7\'e1\'b5\'c7\'b8\'e9\f1 :\par
+\par
+* \f0\'b7\'ce\'ba\'bf\'b0\'fa\f1  \f0\'c5\'eb\'bd\'c5\f1  \f0\'c1\'d8\'ba\'f1\f1  \f0\'b3\'a1\f1\par
+* ROS \f0\'c0\'ce\'c7\'c1\'b6\'f3\f1 (Sub/Pub, \f0\'bd\'ba\'b7\'b9\'b5\'e5\f1 ) \f0\'c1\'d8\'ba\'f1\f1  \f0\'b3\'a1\f1\par
+  \f3\u8594?\f1  **\f0\'b3\'eb\'b5\'e5\f1  \f0\'bb\'fd\'bc\'ba\f1  \f0\'bf\'cf\'b7\'e1\f1 **\par
+\par
+\f0\'c0\'cc\'c1\'a6\f1  \f0\'b4\'d9\'bd\'c3\f1  `main()` \f0\'c0\'b8\'b7\'ce\f1  \f0\'b5\'b9\'be\'c6\'b0\'a1\'bc\'ad\f1  executor \f0\'bc\'b3\'c1\'a4\f1 .\par
+\par
+---\par
+\par
+## 7\f0\'b4\'dc\'b0\'e8\f1 : \f0\'b4\'d9\'bd\'c3\f1  `main()` \f2\endash\f1  executor\f0\'b0\'a1\f1  \f0\'b3\'eb\'b5\'e5\'b8\'a6\f1  \f0\'b5\'b9\'b8\'ae\'b1\'e2\f1  \f0\'bd\'c3\'c0\'db\f1\par
+\par
+### (9) Executor spin \f0\'b7\'e7\'c7\'c1\f1  \par
+\par
+```cpp\par
+rclcpp::executors::MultiThreadedExecutor executor;\par
+executor.add_node(node);\par
+executor.spin();\par
+```\par
+\par
+* \f0\'c0\'cc\f1  \f0\'bd\'c3\'c1\'a1\'ba\'ce\'c5\'cd\'b4\'c2\f1  **\f0\'bd\'c7\'bd\'c3\'b0\'a3\f1  \f0\'b5\'bf\'c0\'db\f1  \f0\'b4\'dc\'b0\'e8\f1 **\f0\'c0\'d4\'b4\'cf\'b4\'d9\f1 .\par
+* ROS executor\f0\'b0\'a1\f1 :\par
+\par
+  * \f0\'c5\'e4\'c7\'c8\f1  \f0\'c4\'dd\'b9\'e9\f1  (`jointcmdCB`) \f0\'bd\'c7\'c7\'e0\f1\par
+  * \f0\'bd\'ba\'b7\'b9\'b5\'e5\f1  \f0\'b3\'bb\'ba\'ce\'c0\'c7\f1  publish, condition_variable \f0\'b4\'eb\'b1\'e2\f1  \f0\'b5\'ee\'b0\'fa\f1  \f0\'c7\'d4\'b2\'b2\f1  \f0\'c0\'fc\'c3\'bc\f1  \f0\'b3\'eb\'b5\'e5\'b8\'a6\f1  \f0\'b5\'b9\'b8\'b3\'b4\'cf\'b4\'d9\f1 .\par
+\par
+---\par
+\par
+## 8\f0\'b4\'dc\'b0\'e8\f1 : \f0\'b7\'b1\'c5\'b8\'c0\'d3\f1  \f0\'b5\'bf\'be\'c8\'c0\'c7\f1  \ldblquote\f0\'c7\'d1\f1  \f0\'bb\'e7\'c0\'cc\'c5\'ac\rdblquote\f1  (\f0\'b8\'ed\'b7\'c9\f1  1\f0\'b9\'f8\f1  \f0\'b5\'e9\'be\'ee\'bf\'d4\'c0\'bb\f1  \f0\'b6\'a7\f1 )\par
+\par
+\f0\'c0\'cc\'c1\'a6\f1  \f0\'bd\'c7\'c1\'a6\f1  \f0\'bf\'ee\'bf\'eb\f1  \f0\'c1\'df\'bf\'a1\f1  **\f0\'bb\'f3\'c0\'a7\f1  \f0\'b8\'f0\'bc\'c7\f1  \f0\'b3\'eb\'b5\'e5\'bf\'a1\'bc\'ad\f1  \f0\'bb\'f5\f1  \f0\'c1\'b6\'c0\'ce\'c6\'ae\f1  \f0\'b8\'ed\'b7\'c9\'c0\'cc\f1  1\f0\'b9\'f8\f1  \f0\'b5\'e9\'be\'ee\'bf\'c0\'b8\'e9\f1 ** \f0\'be\'ee\'b6\'bb\'b0\'d4\f1  \f0\'c8\'e5\'b8\'a3\'b4\'c2\'c1\'f6\f1  \f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\'b7\'ce\f1 :\par
+\par
+### (10) \f0\'bb\'f3\'c0\'a7\f1  \f0\'b3\'eb\'b5\'e5\f1  \f3\u8594?\f1  `/UR10_right/targetJ`\f0\'bf\'a1\f1  \f0\'b8\'ed\'b7\'c9\f1  publish\par
+\par
+1. \f0\'bf\'b9\f1 : `Y2RobMotion/singleArm_cmd` \f0\'b0\'a1\f1  `Float64MultiArray data = [q1..q6]`\f0\'b8\'a6\f1  publish.\par
+\par
+### (11) `YRos2Wrapper::jointcmdCB()` \f0\'c8\'a3\'c3\'e2\f1  \par
+\par
+```cpp\par
+void YRos2Wrapper::jointcmdCB(\par
+    const std_msgs::msg::Float64MultiArray::SharedPtr msg)\par
+\{\par
+    robot_.servoj(msg->data);\par
+\}\par
+```\par
+\par
+2. \f0\'c4\'dd\'b9\'e9\'bf\'a1\'bc\'ad\f1  `robot_.servoj(msg->data);` \f3\u8594?\f1  `UrDriver::servoj(...)` \f0\'c8\'a3\'c3\'e2\f1\par
+\par
+### (12) `UrDriver::servoj()` \f2\endash\f1  reverse \f0\'bc\'d2\'c4\'cf\'c0\'b8\'b7\'ce\f1  \f0\'c6\'d0\'c5\'b6\f1  \f0\'c0\'fc\'bc\'db\f1  \par
+\par
+```cpp\par
+void UrDriver::servoj(std::vector<double> positions, int keepalive) \{\par
+    if (!reverse_connected_) return;\par
+\par
+    unsigned char buf[28];\par
+    // 6\f0\'b0\'b3\f1  \f0\'c1\'b6\'c0\'ce\'c6\'ae\f1  \f0\'b0\'a2\'b5\'b5\f1  \f3\u8594?\f1  6\f0\'b0\'b3\f1  int (24\f0\'b9\'d9\'c0\'cc\'c6\'ae\f1 )\par
+    // keepalive \f3\u8594?\f1  1\f0\'b0\'b3\f1  int (4\f0\'b9\'d9\'c0\'cc\'c6\'ae\f1 )\par
+    write(new_sockfd_, buf, 28);\par
+\}\par
+```\par
+\par
+3. PC(\f0\'b5\'e5\'b6\'f3\'c0\'cc\'b9\'f6\f1 )\f0\'bf\'a1\'bc\'ad\f1  `new_sockfd_` \f0\'b7\'ce\f1  28\f0\'b9\'d9\'c0\'cc\'c6\'ae\f1 (\f0\'c1\'a4\'bc\'f6\f1  7\f0\'b0\'b3\f1 ) \f0\'bc\'db\'bd\'c5\f1\par
+\par
+### (13) \f0\'b7\'ce\'ba\'bf\f1  \f0\'c2\'ca\f1  driverProg \f2\endash\f1  binary \f0\'c0\'d0\'be\'ee\'bc\'ad\f1  servoj \f0\'bd\'c7\'c7\'e0\f1  \par
+\par
+4. \f0\'b7\'ce\'ba\'bf\f1  \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\f1  \f0\'be\'c8\'bf\'a1\'bc\'ad\f1  \f0\'c0\'cc\'b9\'cc\f1  \f0\'b5\'b9\'b0\'ed\f1  \f0\'c0\'d6\'b4\'c2\f1  `driverProg`\f0\'c0\'c7\f1  `while keepalive > 0` \f0\'b7\'e7\'c7\'c1\'b0\'a1\f1 :\par
+\par
+   ```ur\par
+   params_mult = socket_read_binary_integer(6+1)\par
+   q_target = [...]\par
+   keepalive = params_mult[7]\par
+   servoj(q_target, t=0.008)\par
+   ```\par
+\par
+   \f0\'bc\'f8\'bc\'ad\'b7\'ce\f1  \f0\'bd\'c7\'c7\'e0\'b5\'ca\f1  \f3\u8594?\f1  \f0\'b7\'ce\'ba\'bf\f1  \f0\'b8\'f0\'c5\'cd\'b0\'a1\f1  \f0\'b1\'d7\f1  q_target\f0\'c0\'bb\f1  \f0\'c7\'e2\'c7\'d8\f1  servo motion.\par
+\par
+### (14) RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f3\u8594?\f1  `publishRTMsg()` \f0\'bd\'ba\'b7\'b9\'b5\'e5\f1  \f3\u8594?\f1  `/joint_states` publish\par
+\par
+5. UR \f0\'c4\'c1\'c6\'ae\'b7\'d1\'b7\'af\'b4\'c2\f1  RT \f0\'c3\'a4\'b3\'ce\'b7\'ce\f1  \f0\'c7\'f6\'c0\'e7\f1  joint \f0\'bb\'f3\'c5\'c2\f1 (QActual, QdActual, IActual)\f0\'b8\'a6\f1  \f0\'b0\'e8\'bc\'d3\f1  \f0\'ba\'b8\'b3\'bb\'b0\'ed\f1 ,\par
+\par
+6. `UrRealtimeCommunication`\f0\'c0\'cc\f1  \f0\'c0\'cc\'b8\'a6\f1  \f0\'c0\'d0\'c0\'b8\'b8\'e9\f1  `rt_msg_cond_`\f0\'b7\'ce\f1  \f0\'b1\'fa\'bf\'f2\f1\par
+\par
+7. `YRos2Wrapper::publishRTMsg()` \f0\'bd\'ba\'b7\'b9\'b5\'e5\'b4\'c2\f1 :\par
+\par
+   ```cpp\par
+   while (!robot_.rt_interface_->robot_state_->getDataPublished()) \{\par
+       rt_msg_cond_.wait(locker);\par
+   \}\par
+   joint_msg.position = robot_.rt_interface_->robot_state_->getQActual();\par
+   joint_msg.velocity = ...\par
+   joint_msg.effort   = ...\par
+   joint_pub_->publish(joint_msg);\par
+   robot_.rt_interface_->robot_state_->setDataPublished();\par
+   ```\par
+\par
+   \f0\'bd\'c4\'c0\'b8\'b7\'ce\f1  `/UR10_right/joint_states`\f0\'b8\'a6\f1  \f0\'b0\'e8\'bc\'d3\f1  publish\par
+\par
+8. \f0\'bb\'f3\'c0\'a7\f1  \f0\'b8\'f0\'bc\'c7\f1  \f0\'b3\'eb\'b5\'e5\f1 /Y2RobMotion \f0\'b5\'ee\'c0\'ba\f1  \f0\'c0\'cc\f1  `/joint_states`\f0\'b8\'a6\f1  \f0\'c0\'d0\'be\'ee\'bc\'ad\f1  \f0\'c7\'c7\'b5\'e5\'b9\'e9\f1  \f0\'c1\'a6\'be\'ee\f1 , \f0\'b4\'d9\'c0\'bd\f1  \f0\'b8\'ed\'b7\'c9\f1  \f0\'bb\'fd\'bc\'ba\f1  \f0\'b5\'ee\'c0\'bb\f1  \f0\'bc\'f6\'c7\'e0\f1\par
+\par
+---\par
+\par
+## 9\f0\'b4\'dc\'b0\'e8\f1 : \f0\'c1\'be\'b7\'e1\f1  \f0\'bd\'c3\'c4\'f6\'bd\'ba\f1  (\f0\'b3\'eb\'b5\'e5\f1  \f0\'c1\'be\'b7\'e1\f1 /\f0\'c7\'c1\'b7\'ce\'bc\'bc\'bd\'ba\f1  \f0\'c1\'be\'b7\'e1\f1 )\par
+\par
+### (15) \f0\'c7\'c1\'b7\'ce\'bc\'bc\'bd\'ba\f1  \f0\'c1\'be\'b7\'e1\f1  \f0\'bd\'c3\f1\par
+\par
+* `main()`\f0\'c0\'c7\f1  `executor.spin()`\f0\'c0\'cc\f1  \f0\'ba\'fc\'c1\'ae\'b3\'aa\'bf\'c0\'b8\'e9\f1 :\par
+\par
+```cpp\par
+rclcpp::shutdown();\par
+return 0;\par
+```\par
+\par
+### (16) `YRos2Wrapper` \f0\'bc\'d2\'b8\'ea\'c0\'da\f1  \f0\'c8\'a3\'c3\'e2\f1  \par
+\par
+```cpp\par
+YRos2Wrapper::~YRos2Wrapper() \{\par
+    halt();\par
+\}\par
+\par
+void YRos2Wrapper::halt() \{\par
+    robot_.halt();\par
+    if (rt_publish_thread_) \{ join + delete; \}\par
+    if (mb_publish_thread_) \{ join + delete; \}\par
+\}\par
+```\par
+\par
+### (17) `UrDriver::halt()` \f2\endash\f1  \f0\'c5\'eb\'bd\'c5\f1  \f0\'c1\'a4\'b8\'ae\f1  \par
+\par
+```cpp\par
+void UrDriver::halt() \{\par
+    if (executing_traj_) UrDriver::stopTraj();\par
+    sec_interface_->halt();\par
+    rt_interface_->halt();\par
+    close(incoming_sockfd_);\par
+\}\par
+```\par
+\par
+* \f0\'c7\'ca\'bf\'e4\'c7\'cf\'b8\'e9\f1  `stopTraj()`\f0\'b7\'ce\f1  \f0\'bf\'f2\'c1\'f7\'c0\'d3\f1  \f0\'c1\'df\'b4\'dc\f1\par
+* secondary / RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\f1  \f0\'c1\'a4\'b8\'ae\f1\par
+* reverse \f0\'bc\'ad\'b9\'f6\f1  \f0\'bc\'d2\'c4\'cf\'b5\'b5\f1  \f0\'b4\'dd\'b0\'ed\f1  \f0\'c1\'be\'b7\'e1\f1\par
+\par
+---\par
+\par
+## \f0\'c0\'fc\'c3\'bc\f1  \f0\'bf\'e4\'be\'e0\f1  (\f0\'c7\'d1\f1  \f0\'c1\'d9\f1  \f0\'b3\'bb\'c1\'f6\f1  \f0\'bc\'bc\f1  \f0\'c1\'d9\f1  \f0\'b9\'f6\'c0\'fc\f1 )\par
+\par
+1. `singleArm_bringup.cpp` \f0\'c0\'c7\f1  `main()`\f0\'c0\'cc\f1  **YRos2Wrapper**\f0\'b8\'a6\f1  \f0\'b8\'b8\'b5\'e9\'b0\'ed\f1  executor\f0\'bf\'a1\'bc\'ad\f1  `spin()`\f0\'c7\'d1\'b4\'d9\f1 . \par
+2. `YRos2Wrapper` \f0\'bb\'fd\'bc\'ba\'c0\'da\f1  \f0\'be\'c8\'bf\'a1\'bc\'ad\f1  **UrDriver**\f0\'b0\'a1\f1  \f0\'bb\'fd\'bc\'ba\'b5\'c7\'b0\'ed\f1 (`UrDriver` \f0\'bb\'fd\'bc\'ba\'c0\'da\f1 ), `start()`\f0\'b0\'a1\f1  \f0\'bd\'c7\'c7\'e0\'b5\'c7\'b8\'e7\f1  RT/secondary \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'b0\'a1\f1  \f0\'bf\'ad\'b8\'ae\'b0\'ed\f1 , `driverProg` URScript\f0\'b0\'a1\f1  \f0\'b7\'ce\'ba\'bf\'c0\'b8\'b7\'ce\f1  \f0\'c0\'fc\'bc\'db\'b5\'c7\'be\'ee\f1  \f0\'bd\'c7\'c7\'e0\'b5\'c7\'b0\'ed\f1 , reverse \f0\'bc\'d2\'c4\'cf\f1  \f0\'bf\'ac\'b0\'e1\'b1\'ee\'c1\'f6\f1  \f0\'bf\'cf\'b7\'e1\'b5\'c8\'b4\'d9\f1 .\par
+3. \f0\'b1\'d7\f1  \f0\'c8\'c4\'bf\'a1\'b4\'c2\f1  \f0\'bb\'f3\'c0\'a7\f1  \f0\'b3\'eb\'b5\'e5\'b0\'a1\f1  `/UR10_right/targetJ`\f0\'bf\'a1\f1  \f0\'b8\'ed\'b7\'c9\'c0\'bb\f1  publish\f0\'c7\'d2\f1  \f0\'b6\'a7\'b8\'b6\'b4\'d9\f1  \f3\u8594?\f1  `jointcmdCB` \f3\u8594?\f1  `UrDriver::servoj()` \f3\u8594?\f1  reverse \f0\'bc\'d2\'c4\'cf\f1  \f3\u8594?\f1  \f0\'b7\'ce\'ba\'bf\f1  `driverProg` \f0\'c0\'c7\f1  `socket_read_binary_integer` \f3\u8594?\f1  `servoj(q_target)` \f0\'bc\'f8\'bc\'ad\'b7\'ce\f1  \f0\'c1\'b6\'c0\'ce\'c6\'ae\f1  \f0\'b8\'ed\'b7\'c9\'c0\'cc\f1  \f0\'c0\'fc\'b4\'de\'b5\'c7\'b0\'ed\f1 , \f0\'b5\'bf\'bd\'c3\'bf\'a1\f1  RT \f0\'c0\'ce\'c5\'cd\'c6\'e4\'c0\'cc\'bd\'ba\'b8\'a6\f1  \f0\'c5\'eb\'c7\'d8\f1  joint \f0\'bb\'f3\'c5\'c2\'b0\'a1\f1  `/UR10_right/joint_states`\f0\'b7\'ce\f1  \f0\'b0\'e8\'bc\'d3\f1  \f0\'bf\'c3\'b6\'f3\'bf\'c2\'b4\'d9\f1 .\par
+\par
+\f0\'c0\'cc\'b0\'d4\f1  \f0\'bc\'bc\f1  \f0\'c6\'c4\'c0\'cf\'c0\'cc\f1  \ldblquote\f0\'bd\'c3\'b0\'a3\f1  \f0\'bc\'f8\'bc\'ad\rdblquote\'b7\'ce\f1  \f0\'bf\'ac\'b0\'e1\'b5\'c7\'b4\'c2\f1  \f0\'c0\'fc\'c3\'bc\f1  \f0\'c0\'fd\'c2\'f7\'c0\'d4\'b4\'cf\'b4\'d9\f1 .\lang18\par
+}
+ 
